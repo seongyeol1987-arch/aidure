@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아이두레</title>
+<meta name="claude:search" content="아이두레는 이웃 가족끼리 번갈아 아이를 돌보는 공동육아 모임 관리 앱의 시험 버전입니다. 돌봄 달력에서 담당 가족을 정하고, 교대를 요청하고, 돌봄 완료와 아이 귀가를 확인하고, 가족별 돌봄 횟수와 간식비 정산을 봅니다. 청록색을 쓴 휴대폰 화면 크기의 앱이며 품앗이 육아, 공동육아 일정표, 돌봄 순번표로도 부를 수 있습니다.">
+<meta name="theme-color" content="#0F766E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="아이두레">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 한 화면 앱: 위 머리줄, 가운데 스크롤 영역, 아래 탭. 청록 강조 하나에 차분한 회색 바탕. */
+:root{--bg:#F4F6F8;--card:#FFFFFF;--ink:#111827;--sub:#4B5563;--line:#E5E7EB;--accent:#0F766E;--accent-ink:#0B5F58;--on-accent:#FFFFFF;--tint:#E6F4F1;--warn-bg:#FFF1E7;--warn-ink:#7C2D12;--font:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0E1516;--card:#172022;--ink:#EEF2F2;--sub:#A8B3B5;--line:#2A3638;--accent:#2BA295;--accent-ink:#7FD6CB;--on-accent:#06211E;--tint:#17332F;--warn-bg:#3A2416;--warn-ink:#FFC9A3}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0E1516;--card:#172022;--ink:#EEF2F2;--sub:#A8B3B5;--line:#2A3638;--accent:#2BA295;--accent-ink:#7FD6CB;--on-accent:#06211E;--tint:#17332F;--warn-bg:#3A2416;--warn-ink:#FFC9A3}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+h1,h2,p{margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent-ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{display:flex;align-items:center;gap:4px;padding:10px 8px 6px 16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;margin-right:auto}
+.ico{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;border-radius:9px;background:#C2410C;color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center}
+#view{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 20px;display:flex;flex-direction:column;gap:12px}
+#tabs{display:flex;background:var(--card);border-top:1px solid var(--line)}
+#tabs a{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;text-decoration:none;color:var(--sub)}
+#tabs a[aria-current]{color:var(--accent-ink);font-weight:700}
+.card{background:var(--card);border-radius:16px;padding:14px 16px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.hero{background:var(--accent);color:var(--on-accent)}
+.hero .eyebrow,.hero p{color:var(--on-accent)}
+.eyebrow{font-size:13px;color:var(--sub);font-weight:500}
+h1{font-size:22px;line-height:1.3}
+h2{font-size:16px;line-height:1.4}
+.big{font-size:20px}
+.note{font-size:13px;color:var(--sub)}
+.lbl,label{font-size:13px;font-weight:700}
+.btn{min-height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.btn.ghost{background:transparent;color:var(--accent-ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.btn.soft{background:var(--tint);color:var(--accent-ink)}
+.btn.inv{background:var(--card);color:var(--accent-ink)}
+.btn.plain{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.sm{min-height:44px;padding:0 12px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns>*{flex:1}
+.av{width:26px;height:26px;flex:none;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.av.lg{width:52px;height:52px;font-size:20px}
+.av.xs{width:20px;height:20px;font-size:10px}
+.row{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .when{width:74px;flex:none;color:var(--sub);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick a{min-height:68px;border-radius:16px;background:var(--card);color:var(--ink);font-size:13px;font-weight:500;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.quick svg{color:var(--accent-ink)}
+.back{min-height:44px;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500;text-decoration:none;align-self:flex-start}
+.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.warn .note,.warn h2{color:var(--warn-ink)}
+.pill{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:12px;background:var(--tint);color:var(--accent-ink);font-size:12px;font-weight:700}
+.hero .pill{background:var(--card)}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;font-size:12px;color:var(--sub);padding-bottom:4px}
+.cell{height:54px;border-radius:12px;border:2px solid transparent;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 0;cursor:pointer;font-size:14px}
+.cell.sel{border-color:var(--ink)}
+.cell.today{color:var(--accent-ink);font-weight:700}
+.cell.done .av{opacity:.45}
+.calhead{display:flex;align-items:center;justify-content:space-between}
+.calhead button{width:44px;height:44px;border:0;background:none;cursor:pointer;border-radius:12px}
+.opt{min-height:58px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;width:100%}
+.opt[aria-pressed="true"]{border-color:var(--accent)}
+.opt .grow{flex:1;min-width:0}
+.opt b{display:block}
+.opt span.d{font-size:13px;color:var(--sub)}
+.check{color:var(--accent-ink);font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--line);border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:none;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);font-weight:700}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:10px;border-radius:5px}
+.kv{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+.kv dt{width:64px;flex:none;color:var(--sub);font-size:14px}
+.kv dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+dl{margin:0}
+input,select,textarea{box-sizing:border-box;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--accent)}
+textarea{resize:none}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row2>div{display:flex;flex-direction:column;gap:4px}
+.inline{display:flex;gap:8px}
+.inline>input{flex:1;min-width:0}
+.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 0 6px}
+#flash{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;display:none;z-index:5}
+.post p{overflow-wrap:anywhere;white-space:pre-wrap}
+.photo{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.photo img{display:block;width:100%;min-height:120px;max-height:440px;object-fit:cover;border-radius:12px;background:var(--line)}
+.vh{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;overflow:hidden}
+.intro #top,.intro #tabs{display:none}
+.feats{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.feats li{display:flex;align-items:center;gap:14px}
+.fi{width:40px;height:40px;flex:none;border-radius:12px;background:var(--tint);color:var(--accent-ink);display:flex;align-items:center;justify-content:center}
+.linkbtn{border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+</style>
+<div id="app">
+<header id="top">
+<a class="brand" href="#home"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#0F766E"/><path d="M20 46L48 22l28 24" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="63" r="9" fill="#FFFFFF"/><circle cx="60" cy="65" r="7" fill="#9FE0D6"/></svg>아이두레</a>
+<a class="ico" href="#alerts" id="bell" aria-label="알림"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span id="badge"></span></a>
+<a class="ico" href="#group" aria-label="모임 설정"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5 5 0 0 1 4.5 5"/></svg></a>
+</header>
+<main id="view"><p class="note">불러오는 중이에요…</p></main>
+<nav id="tabs" aria-label="메뉴">
+<a href="#home" data-t="home"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
+<a href="#calendar" data-t="calendar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>달력</a>
+<a href="#records" data-t="records"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>기록</a>
+<a href="#kids" data-t="kids"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>아이</a>
+</nav>
+</div>
+<div id="flash" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+var PAL=['#0F766E','#1D4ED8','#C2410C','#6D28D9','#BE185D','#334155'];
+var DOW=['일','월','화','수','목','금','토'];
+var VIEWS=['home','calendar','records','kids','swap','finish','feed','costs','alerts','group'];
+var now=new Date();
+var S={db:null,state:'loading',slow:false,canWrite:true,group:null,fams:[],months:{},swaps:[],posts:[],costs:[],events:[],settle:{},me:null,view:'home',
+  cal:{y:now.getFullYear(),m:now.getMonth()},selDay:null,period:'month',kid:null,swapDate:null,swapTo:null,editKid:false,
+  posting:false,fin:{date:null,picked:{},memo:''},cost:{y:now.getFullYear(),m:now.getMonth()},confirm:'',seen:0,pending:false,busy:false,assets:null,draft:{text:'',file:null,url:''},authMode:'login',authMsg:'',who:null,code:'',email:''};
+var mem={};
+function lsGet(k){try{var v=localStorage.getItem(k);if(v!=null)return v;}catch(e){}return mem[k]==null?null:mem[k];}
+function lsSet(k,v){mem[k]=String(v);try{localStorage.setItem(k,String(v));}catch(e){}}
+S.seen=Number(lsGet('aidure-seen'))||0;
+S.intro=lsGet('aidure-intro')!=='1';
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return String(n).padStart(2,'0');}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function today(){return ymd(new Date());}
+function pd(s){var a=String(s).split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);}
+function lab(s){var d=pd(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()];}
+function won(n){return Math.round(Number(n)||0).toLocaleString('ko-KR')+'원';}
+function rid(){return Math.random().toString(36).slice(2,9);}
+function fam(id){for(var i=0;i<S.fams.length;i++)if(S.fams[i].id===id)return S.fams[i];return null;}
+function fname(id){var f=fam(id);return f?f.name:'나간 가족';}
+function av(id,cls){var f=fam(id);var c=f?PAL[Math.abs(Number(f.c)||0)%PAL.length]:'#6B7280';var n=f?String(f.name||'?').slice(0,1):'?';return '<span aria-hidden="true" class="av '+(cls||'')+'" style="background:'+c+'">'+esc(n)+'</span>';}
+function ft(t){var a=String(t||'').split(':');var h=Number(a[0]),m=a[1]||'00';if(isNaN(h))return '';return (h<12?'오전 ':'오후 ')+(h%12===0?12:h%12)+':'+m;}
+function timeText(){var g=S.group||{};var a=ft(g.start),b=ft(g.end);if(a.slice(0,2)===b.slice(0,2))b=b.slice(3);return a+'–'+b;}
+function hours(){var g=S.group||{};var a=String(g.start||'16:00').split(':'),b=String(g.end||'18:30').split(':');var h=(Number(b[0])*60+Number(b[1])-Number(a[0])*60-Number(a[1]))/60;return h>0?Math.round(h*10)/10:0;}
+function day(s){var m=S.months[s.slice(0,7)];var d=m&&m.days&&m.days[String(Number(s.slice(8)))];return d&&d.host?d:null;}
+function allDays(){var out=[];Object.keys(S.months).forEach(function(ym){var ds=S.months[ym].days||{};Object.keys(ds).forEach(function(k){var d=ds[k];if(d&&d.host)out.push(Object.assign({date:ym+'-'+pad(k)},d));});});out.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});return out;}
+function over(id){var f=fam(id),c=f?Number(f.cap)||0:0;return c>0&&allKids().length>c;}
+function allKids(){var out=[];S.fams.forEach(function(f){(f.kids||[]).forEach(function(k){out.push(Object.assign({fam:f.id},k));});});return out;}
+function flash(t){var f=$('#flash');f.textContent=t;f.style.display='block';clearTimeout(flash.t);flash.t=setTimeout(function(){f.style.display='none';},3500);}
+
+/* ---------- 저장 ---------- */
+function write(fn){
+  if(!S.canWrite){flash('보기 전용이라 바꿀 수 없어요. 모임을 만든 사람에게 편집 권한을 요청해 주세요.');return Promise.resolve(false);}
+  if(S.busy)return Promise.resolve(false);
+  S.busy=true;
+  return Promise.resolve().then(fn).then(function(){S.busy=false;return true;},function(e){
+    S.busy=false;
+    if(e&&e.code==='invalid_argument'){S.canWrite=false;flash('저장하지 못했어요. 이 계정은 보기 전용일 수 있어요.');}
+    else if(e&&e.code==='quota_exceeded')flash('저장 공간이 가득 찼어요. 오래된 소식이나 비용 내역을 지워 주세요.');
+    else flash('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    render(true);return false;});
+}
+function saveDays(ym,patch){var ref=S.db.doc('months/'+ym);return S.months[ym]?ref.update({days:patch}):ref.set({days:patch});}
+function saveDay(s,patch){var p={};p[String(Number(s.slice(8)))]=patch;return saveDays(s.slice(0,7),p);}
+function log(text){return S.db.collection('events').add({text:String(text).slice(0,200),at:Date.now()});}
+
+/* ---------- 화면 ---------- */
+var BACK='<a class="back" href="#home"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>홈으로</a>';
+function swapCards(){
+  var me=S.me;
+  return S.swaps.filter(function(s){return s.status==='open'&&s.from!==me&&(s.to===me||(s.to==='any'&&!(s.no&&s.no[me])));}).map(function(s){
+    var d=s.toDate?('우리 집 '+lab(s.toDate)+' ↔ '+fname(s.from)+' '+lab(s.date)):(lab(s.date)+' 돌봄을 대신 맡아 달라는 요청이에요');
+    return '<section class="card stack" style="box-shadow:inset 0 0 0 2px var(--accent)"><p class="eyebrow" style="color:var(--accent-ink)">교대 요청</p><h2>'+esc(fname(s.from))+'가 교대를 요청했어요</h2><p>'+esc(d)+'</p>'+(s.note?'<p class="note">“'+esc(s.note)+'”</p>':'')+
+      '<div class="btns"><button class="btn plain" data-a="swapno" data-id="'+esc(s.id)+'">어려워요</button><button class="btn" data-a="swapyes" data-id="'+esc(s.id)+'">수락하기</button></div></section>';
+  }).join('');
+}
+function finishTarget(){var t=today();var ds=allDays().filter(function(d){return d.host===S.me&&!d.done&&d.date<=t;});return ds.length?ds[ds.length-1]:null;}
+function vHome(){
+  var t=today(),td=day(t),me=S.me,g=S.group,h='';
+  var kids=allKids().length;
+  h+='<div><p class="eyebrow">'+(g.area?esc(g.area)+' · ':'')+S.fams.length+'가족 · 아이 '+kids+'명</p><h1>'+esc(g.name||'우리 모임')+'</h1><p class="note">나는 '+esc(fname(me))+'</p></div>';
+  if(g.sample)h+='<section class="card warn stack"><h2>예시 데이터로 둘러보는 중이에요</h2><p class="note">가족과 일정은 모두 지어낸 예시예요. 눌러 보며 써 본 뒤, 모임 설정에서 지우고 우리 모임으로 새로 시작할 수 있어요.</p></section>';
+  if(!S.canWrite)h+='<section class="card warn"><p class="note">보기 전용으로 열려 있어요. 내용을 바꾸려면 편집 권한이 필요해요.</p></section>';
+  if(!S.who)h+='<section class="card warn stack"><h2>어느 가족인지 골라 주세요</h2><p class="note">지금은 '+esc(fname(me))+'로 보고 있어요. 우리 가족을 고르면 내 차례와 알림이 맞게 보여요.</p><a class="btn" href="#group">가족 고르기</a></section>';
+  h+=swapCards();
+  if(td){
+    h+='<section class="card hero stack"><p class="eyebrow">오늘 돌봄</p><h2 class="big">'+esc(td.host===me?'우리 집':fname(td.host)+' 집')+'</h2><p>'+esc(lab(t))+' · '+esc(timeText())+'</p>';
+    if(td.done)h+='<p><span class="pill">완료 · '+hours()+'시간 기록</span></p>';
+    else if(td.host===me)h+='<a class="btn inv" href="#finish">돌봄 마치기</a>';
+    else h+='<a class="btn inv" href="#kids">아이 정보 보기</a>';
+    h+='</section>';
+  }else h+='<section class="card"><p class="eyebrow">오늘 돌봄</p><h2>오늘은 돌봄이 없어요</h2></section>';
+  var ft_=finishTarget();
+  if(ft_&&ft_.date<t)h+='<section class="card warn stack"><h2>완료 확인이 안 된 돌봄이 있어요</h2><p class="note">'+esc(lab(ft_.date))+' 우리 집 돌봄</p><a class="btn" href="#finish">돌봄 마치기</a></section>';
+  var up=allDays().filter(function(d){return d.date>t&&!d.done;});
+  var mine=null;for(var i=0;i<up.length;i++)if(up[i].host===me){mine=up[i];break;}
+  if(mine)h+='<section class="card stack"><p class="eyebrow">다음 우리 집 차례</p><h2>'+esc(lab(mine.date))+' · '+esc(timeText())+'</h2><button class="btn ghost" data-a="goswap" data-d="'+mine.date+'">이번에 못 해요 · 교대 요청</button></section>';
+  h+='<section class="card"><div class="row" style="justify-content:space-between"><h2>다가오는 일정</h2><a href="#calendar" style="font-size:13px">달력 보기</a></div>';
+  if(!up.length)h+='<p class="note" style="padding:8px 0">정해진 일정이 없어요. 달력에서 자동 배정을 눌러 보세요.</p>';
+  up.slice(0,5).forEach(function(d){h+='<div class="row"><span class="when">'+esc(lab(d.date).replace(/^\d+월 /,''))+'</span>'+av(d.host)+'<span class="grow"'+(d.host===me?' style="font-weight:700"':'')+'>'+esc(d.host===me?'우리 집':fname(d.host))+'</span></div>';});
+  h+='</section>';
+  h+='<section class="quick"><a href="#feed"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>소식</a><a href="#costs"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>비용 정산</a><a href="#group"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>가족 초대</a></section>';
+  return h;
+}
+function vCal(){
+  var y=S.cal.y,m=S.cal.m,t=today(),ym=y+'-'+pad(m+1);
+  var start=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate();
+  if(!S.selDay||S.selDay.slice(0,7)!==ym)S.selDay=t.slice(0,7)===ym?t:ym+'-01';
+  var h='<div><p class="eyebrow">날짜를 누르면 그날 돌봄이 보여요</p><h1>돌봄 달력</h1></div>';
+  h+='<section class="card"><div class="calhead"><button data-a="calprev" aria-label="이전 달"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+y+'년 '+(m+1)+'월</h2><button data-a="calnext" aria-label="다음 달"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>';
+  h+='<div class="grid7" aria-hidden="true">'+DOW.map(function(d){return '<span class="dow">'+d+'</span>';}).join('')+'</div><div class="grid7">';
+  for(var i=0;i<start;i++)h+='<span></span>';
+  for(var d=1;d<=dim;d++){var s=ym+'-'+pad(d),x=day(s);
+    h+='<button class="cell'+(s===S.selDay?' sel':'')+(s===t?' today':'')+(x&&x.done?' done':'')+'" data-a="selday" data-d="'+s+'" aria-label="'+esc(lab(s)+(x?', '+fname(x.host)+(x.done?', 완료':''):', 돌봄 없음'))+'"><span>'+d+'</span>'+(x?av(x.host,'xs'):'')+'</button>';}
+  h+='</div></section>';
+  h+='<div class="chips" style="gap:6px 14px;font-size:12px;color:var(--sub)">'+S.fams.map(function(f){return '<span style="display:inline-flex;align-items:center;gap:5px">'+av(f.id,'xs')+esc(f.id===S.me?'우리 집':f.name)+'</span>';}).join('')+'</div>';
+  var sd=S.selDay,x=day(sd);
+  h+='<section class="card stack" aria-live="polite"><p class="eyebrow">'+esc(lab(sd))+(sd===t?' · 오늘':'')+'</p><h2>'+esc(x?(x.host===S.me?'우리 집':fname(x.host)+' 집'):'돌봄이 없는 날')+'</h2>';
+  if(x)h+='<p class="note">'+esc(timeText())+(x.done?' · 완료됨':'')+'</p>';
+  if(x&&x.memo)h+='<p class="note">“'+esc(x.memo)+'”</p>';
+  if(x&&!x.done&&over(x.host))h+='<p class="pill" style="background:var(--warn-bg);color:var(--warn-ink)">정원 초과 · 이 집은 최대 '+Number(fam(x.host).cap)+'명, 모임 아이는 '+allKids().length+'명</p>';
+  if(S.canWrite&&!(x&&x.done)){
+    h+='<label for="dayHost">이 날 담당 가족</label><select id="dayHost" data-c="dayhost" data-d="'+sd+'"><option value="">없음</option>'+S.fams.map(function(f){return '<option value="'+esc(f.id)+'"'+(x&&x.host===f.id?' selected':'')+'>'+esc(f.name)+'</option>';}).join('')+'</select>';
+    if(x&&x.host===S.me&&sd>=t)h+='<button class="btn ghost" data-a="goswap" data-d="'+sd+'">교대 요청하기</button>';
+  }
+  h+='</section>';
+  if(S.canWrite)h+='<section class="card stack"><h2>빈 평일 자동 배정</h2><p class="note">이 달의 비어 있는 평일을, 지금까지 돌봄 횟수가 적은 가족부터 채워요. 이미 정해진 날은 그대로 두고, 정원을 넘는 집은 빼요.</p><button class="btn soft" data-a="auto">'+(m+1)+'월 자동 배정하기</button></section>';
+  return h;
+}
+function myTurns(){var t=today();return allDays().filter(function(d){return d.host===S.me&&!d.done&&d.date>=t;});}
+function swapOptions(){
+  var t=today(),opts=[];
+  S.fams.forEach(function(f){if(f.id===S.me)return;var nx=allDays().filter(function(d){return d.host===f.id&&!d.done&&d.date>=t&&d.date!==S.swapDate;})[0];
+    opts.push({to:f.id,toDate:nx?nx.date:'',name:f.name,detail:nx?lab(nx.date)+'과 맞바꾸기':'맞바꿀 날 없이 부탁하기'});});
+  opts.push({to:'any',toDate:'',name:'누구든 괜찮아요',detail:'모든 가족에게 요청 보내기'});
+  return opts;
+}
+function vSwap(){
+  var turns=myTurns(),h=BACK+'<h1>교대 요청</h1>';
+  var mineOpen=S.swaps.filter(function(s){return s.status==='open'&&s.from===S.me;});
+  if(mineOpen.length){h+='<section class="card"><h2>보낸 요청</h2>';mineOpen.forEach(function(s){h+='<div class="row"><span class="grow">'+esc(lab(s.date))+' → '+esc(s.to==='any'?'모든 가족':fname(s.to))+'<br><span class="note">답을 기다리는 중</span></span><button class="btn plain sm" data-a="swapcancel" data-id="'+esc(s.id)+'">취소</button></div>';});h+='</section>';}
+  if(!turns.length)return h+'<section class="card"><p>바꿀 수 있는 우리 집 차례가 없어요.</p></section>';
+  if(!S.swapDate||!turns.some(function(d){return d.date===S.swapDate;}))S.swapDate=turns[0].date;
+  var opts=swapOptions();
+  if(!S.swapTo||!opts.some(function(o){return o.to===S.swapTo;}))S.swapTo=opts[0].to;
+  h+='<section class="card stack"><label for="swapDate">바꾸고 싶은 우리 집 차례</label><select id="swapDate" data-c="swapdate">'+turns.map(function(d){return '<option value="'+d.date+'"'+(d.date===S.swapDate?' selected':'')+'>'+esc(lab(d.date))+' · '+esc(timeText())+'</option>';}).join('')+'</select></section>';
+  h+='<section class="stack"><h2>누구와 바꿀까요?</h2>'+opts.map(function(o){var on=o.to===S.swapTo;return '<button class="opt" aria-pressed="'+on+'" data-a="swapto" data-to="'+esc(o.to)+'">'+(o.to==='any'?'<span aria-hidden="true" class="av" style="background:#374151">+</span>':av(o.to))+'<span class="grow"><b>'+esc(o.name)+'</b><span class="d">'+esc(o.detail)+'</span></span>'+(on?'<span class="check" aria-hidden="true">✓</span>':'')+'</button>';}).join('')+'</section>';
+  h+='<form class="stack" data-f="swap"><label for="swapNote">한마디 (선택)</label><textarea id="swapNote" rows="2" maxlength="120" placeholder="예: 그날 병원 예약이 있어요"></textarea><p class="note">교대해도 돌봄 횟수는 실제로 맡은 가족에게 기록돼요.</p><button class="btn">교대 요청 보내기</button></form>';
+  return h;
+}
+function vFinish(){
+  var d=finishTarget(),h=BACK+'<h1>돌봄 마치기</h1>';
+  if(!d)return h+'<section class="card"><p>지금 마칠 우리 집 돌봄이 없어요.</p><p class="note">우리 집 차례인 날이 되면 여기서 완료를 확인해요.</p></section>';
+  if(S.fin.date!==d.date)S.fin={date:d.date,picked:Object.assign({},d.picked||{}),memo:''};
+  var kids=allKids().filter(function(k){return k.fam!==S.me;});
+  var n=kids.filter(function(k){return S.fin.picked[k.id];}).length,all=n===kids.length;
+  h+='<section class="card"><p class="eyebrow">우리 집에서 돌본 날</p><h2>'+esc(lab(d.date))+' · '+esc(timeText())+'</h2></section>';
+  h+='<section class="stack"><h2>아이 귀가 확인</h2><p class="note">보호자에게 인계한 아이를 눌러 주세요.</p>';
+  if(!kids.length)h+='<p class="note">다른 가족의 아이가 아직 등록되지 않았어요.</p>';
+  kids.forEach(function(k){var on=!!S.fin.picked[k.id];h+='<button class="opt" aria-pressed="'+on+'" data-a="pick" data-id="'+esc(k.id)+'">'+av(k.fam)+'<span class="grow"><b>'+esc(k.name)+'</b><span class="d">'+(on?'보호자에게 인계했어요':'아직 우리 집에 있어요')+'</span></span>'+(on?'<span class="check" aria-hidden="true">✓</span>':'')+'</button>';});
+  h+='</section><form class="stack" data-f="finish"><label for="finMemo">오늘 한마디 (선택)</label><textarea id="finMemo" rows="2" maxlength="200" placeholder="예: 간식 잘 먹고 블록 놀이 했어요">'+esc(S.fin.memo)+'</textarea><p class="note">'+(all?'모두 귀가를 확인했어요.':kids.length+'명 중 '+n+'명 확인 · 모두 확인해야 마칠 수 있어요.')+'</p><button class="btn"'+(all?'':' disabled')+'>돌봄 완료</button></form>';
+  return h;
+}
+function vRecords(){
+  var ym=today().slice(0,7),done=allDays().filter(function(d){return d.done&&(S.period==='all'||d.date.slice(0,7)===ym);});
+  var cnt={};S.fams.forEach(function(f){cnt[f.id]=0;});done.forEach(function(d){if(cnt[d.host]!=null)cnt[d.host]++;});
+  var max=1,total=0,minF=null;S.fams.forEach(function(f){max=Math.max(max,cnt[f.id]);total+=cnt[f.id];if(!minF||cnt[f.id]<cnt[minF.id])minF=f;});
+  var hr=hours();
+  var h='<div><p class="eyebrow">누가 얼마나 맡았는지 한눈에</p><h1>돌봄 기록</h1></div>';
+  h+='<div class="seg" role="group" aria-label="기간"><button data-a="period" data-p="month" aria-pressed="'+(S.period==='month')+'">이번 달</button><button data-a="period" data-p="all" aria-pressed="'+(S.period==='all')+'">전체</button></div>';
+  h+='<section class="card stack" style="gap:14px"><h2>가족별 돌봄 횟수</h2>';
+  S.fams.forEach(function(f){var c=cnt[f.id],col=PAL[Math.abs(Number(f.c)||0)%PAL.length];h+='<div class="stack" style="gap:5px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span'+(f.id===S.me?' style="font-weight:700"':'')+'>'+esc(f.id===S.me?'우리 집 ('+f.name+')':f.name)+'</span><span class="num">'+c+'회 · '+Math.round(c*hr*10)/10+'시간</span></div><div class="bar" aria-hidden="true"><i style="width:'+Math.round(c/max*100)+'%;background:'+col+'"></i></div></div>';});
+  h+='</section>';
+  if(S.fams.length>1&&total>0&&minF){var diff=Math.round(total/S.fams.length-cnt[minF.id]);
+    h+=diff>=1?'<section class="card warn stack"><h2>'+esc(minF.name)+'가 평균보다 '+diff+'회쯤 적어요</h2><p class="note">달력에서 자동 배정을 누르면 '+esc(minF.name)+'부터 먼저 배정돼요.</p></section>':'<section class="card"><p class="note">지금은 가족들이 고르게 나눠 맡고 있어요.</p></section>';}
+  h+='<section class="card"><h2 style="padding:6px 0">최근 돌봄</h2>';
+  if(!done.length)h+='<p class="note" style="padding-bottom:8px">아직 완료된 돌봄이 없어요.</p>';
+  done.slice(-6).reverse().forEach(function(d){h+='<div class="row"><span class="when">'+esc(lab(d.date).replace(/ .$/,''))+'</span><span class="grow"'+(d.host===S.me?' style="font-weight:700"':'')+'>'+esc(d.host===S.me?'우리 집':fname(d.host))+(d.memo?'<br><span class="note" style="font-weight:400">'+esc(d.memo)+'</span>':'')+'</span><span class="note num">'+hr+'시간</span></div>';});
+  return h+'</section>';
+}
+var KF=[['birth','나이·생일','예: 만 4세, 2022년 3월생'],['allergy','알레르기','없으면 비워 두세요'],['nap','낮잠','예: 오후 1:00–2:30'],['snack','간식','예: 과일과 떡을 좋아해요'],['note','참고','예: 토끼 인형이 있어야 잠들어요'],['c1','보호자 1','이름과 전화번호'],['c2','보호자 2','이름과 전화번호'],['clinic','소아과','병원 이름과 전화번호']];
+function vKids(){
+  var kids=allKids(),h='<div><p class="eyebrow">돌보는 날 꼭 확인해 주세요</p><h1>아이 정보</h1></div>';
+  if(!kids.length)return h+'<section class="card stack"><p>등록된 아이가 없어요.</p><a class="btn soft" href="#group">모임 설정에서 아이 추가하기</a></section>';
+  var k=null;kids.forEach(function(x){if(x.id===S.kid)k=x;});if(!k){k=kids[0];S.kid=k.id;S.editKid=false;}
+  h+='<div class="chips" role="group" aria-label="아이 선택">'+kids.map(function(x){return '<button class="chip" data-a="kid" data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===k.id)+'">'+esc(x.name)+'</button>';}).join('')+'</div>';
+  h+='<section style="display:flex;align-items:center;gap:14px">'+av(k.fam,'lg')+'<div><h2 class="big">'+esc(k.name)+'</h2><p class="note">'+esc(fname(k.fam))+(k.birth?' · '+esc(k.birth):'')+'</p></div></section>';
+  if(S.editKid){
+    h+='<form class="card stack" data-f="kid"><label for="kf_name">이름</label><input id="kf_name" maxlength="20" required value="'+esc(k.name)+'">'+KF.map(function(f){return '<label for="kf_'+f[0]+'">'+f[1]+'</label><input id="kf_'+f[0]+'" maxlength="80" placeholder="'+esc(f[2])+'" value="'+esc(k[f[0]]||'')+'">';}).join('')+'<div class="btns"><button type="button" class="btn plain" data-a="kidcancel">취소</button><button class="btn">저장</button></div></form>';
+    return h;
+  }
+  h+=k.allergy?'<section class="card warn stack" style="gap:2px"><p class="note" style="font-weight:700">알레르기</p><h2 class="big">'+esc(k.allergy)+'</h2><p class="note">간식을 주기 전에 성분표를 꼭 확인해 주세요.</p></section>':'<section class="card"><p class="note">알레르기 정보가 적혀 있지 않아요. 없는지 보호자에게 한 번 확인해 주세요.</p></section>';
+  h+='<section class="card"><dl>'+[['nap','낮잠'],['snack','간식'],['note','참고']].map(function(f){return '<div class="kv"><dt>'+f[1]+'</dt><dd>'+(k[f[0]]?esc(k[f[0]]):'<span class="note">아직 안 적었어요</span>')+'</dd></div>';}).join('')+'</dl></section>';
+  h+='<section class="card"><h2 style="padding:6px 0">비상 연락처</h2><dl>'+[['c1','보호자 1'],['c2','보호자 2'],['clinic','소아과']].map(function(f){return '<div class="kv"><dt>'+f[1]+'</dt><dd>'+(k[f[0]]?esc(k[f[0]]):'<span class="note">아직 안 적었어요</span>')+'</dd></div>';}).join('')+'</dl></section>';
+  if(S.canWrite)h+='<button class="btn soft" data-a="kidedit">정보 고치기</button>';
+  h+='<p class="note">이 정보는 우리 모임 가족에게만 보여요. 꼭 필요한 것만 적어 주세요.</p>';
+  return h;
+}
+function okId(id){return typeof id==='string'&&/^[A-Za-z0-9_\-\/.]{8,160}$/.test(id)&&id.indexOf('..')<0;}
+function vFeed(){
+  var h=BACK+'<div><h1>소식</h1><p class="note">돌봄 중 있었던 일을 사진과 한 줄로 남겨요. 우리 모임 가족에게만 보여요.</p></div>';
+  if(S.canWrite){
+    h+='<form class="card stack" data-f="post">';
+    if(S.draft.url)h+='<div class="photo"><img src="'+esc(S.draft.url)+'" alt="올릴 사진 미리 보기" style="max-height:200px"><button type="button" class="linkbtn" data-a="photoclear">사진 빼기</button></div>';
+    h+='<label for="postText">한 줄 소식</label><textarea id="postText" rows="2" maxlength="300" placeholder="예: 간식으로 고구마 먹고 블록 놀이 중이에요">'+esc(S.draft.text)+'</textarea><div class="btns">';
+    if(S.assets)h+='<label class="btn soft" for="postPhoto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'+(S.draft.url?'사진 바꾸기':'사진 고르기')+'</label><input class="vh" id="postPhoto" type="file" accept="image/*" data-c="photo">';
+    h+='<button class="btn"'+(S.posting?' disabled':'')+'>'+(S.posting?'올리는 중…':'올리기')+'</button></div>';
+    
+    h+='</form>';
+  }
+  if(!S.posts.length)h+='<section class="card"><p class="note">아직 올라온 소식이 없어요.</p></section>';
+  S.posts.forEach(function(p){var d=new Date(p.at||0);h+='<article class="card stack post"><div style="display:flex;align-items:center;gap:10px">'+av(p.fam)+'<div class="grow" style="flex:1"><h2 style="font-size:15px">'+esc(fname(p.fam))+'</h2><p class="note">'+esc(lab(ymd(d)))+' '+esc(ft(pad(d.getHours())+':'+pad(d.getMinutes())))+(p.care?' · 돌봄 완료':'')+'</p></div>'+(p.fam===S.me&&S.canWrite?'<button class="linkbtn" data-a="delpost" data-id="'+esc(p.id)+'">지우기</button>':'')+'</div>'+(okId(p.photo)?'<div class="photo"><img data-ph="1" data-sid="'+esc(p.photo)+'" alt="'+esc(fname(p.fam))+'가 올린 돌봄 사진"></div>':'')+(p.text?'<p>'+esc(p.text)+'</p>':'')+'</article>';});
+  return h;
+}
+function shrink(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){var w=im.naturalWidth,hh=im.naturalHeight,k=Math.min(1,1600/Math.max(w,hh,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(hh*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){if(b)res(b);else rej(new Error('blob'));},'image/jpeg',0.85);};
+  im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('decode'));};im.src=u;});}
+function clearDraft(){if(S.draft.url){try{URL.revokeObjectURL(S.draft.url);}catch(e){}}S.draft={text:'',file:null,url:''};}
+function settleCalc(items){
+  var paid={},total=0;S.fams.forEach(function(f){paid[f.id]=0;});
+  items.forEach(function(c){if(paid[c.fam]!=null){paid[c.fam]+=Number(c.amount)||0;total+=Number(c.amount)||0;}});
+  var share=S.fams.length?total/S.fams.length:0,deb=[],cre=[],tx=[];
+  S.fams.forEach(function(f){var b=Math.round(paid[f.id]-share);if(b<0)deb.push({id:f.id,a:-b});else if(b>0)cre.push({id:f.id,a:b});});
+  var i=0,j=0;while(i<deb.length&&j<cre.length){var a=Math.min(deb[i].a,cre[j].a);if(a>0)tx.push({from:deb[i].id,to:cre[j].id,a:a});deb[i].a-=a;cre[j].a-=a;if(deb[i].a<=0)i++;if(j<cre.length&&cre[j].a<=0)j++;}
+  return {total:total,share:share,tx:tx};
+}
+function vCosts(){
+  var y=S.cost.y,m=S.cost.m,ym=y+'-'+pad(m+1);
+  var items=S.costs.filter(function(c){return String(c.date||'').slice(0,7)===ym;}).sort(function(a,b){return a.date<b.date?1:-1;});
+  var r=settleCalc(items),st=(S.settle[ym]&&S.settle[ym].done)||{};
+  var h=BACK+'<h1>공동 비용</h1>';
+  h+='<section class="card hero stack" style="gap:2px"><div class="calhead"><button data-a="costprev" aria-label="이전 달" style="color:inherit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><p class="eyebrow">'+y+'년 '+(m+1)+'월 간식비</p><button data-a="costnext" aria-label="다음 달" style="color:inherit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><h2 class="num" style="font-size:28px;text-align:center">'+won(r.total)+'</h2><p style="text-align:center">'+S.fams.length+'가족이 똑같이 나누면 가족당 '+won(r.share)+'</p></section>';
+  h+='<section class="card"><h2 style="padding:6px 0">이렇게 보내면 끝나요</h2>';
+  if(!r.tx.length)h+='<p class="note" style="padding-bottom:8px">'+(items.length?'서로 주고받을 돈이 없어요.':'이 달에 적힌 비용이 없어요.')+'</p>';
+  r.tx.forEach(function(x){var key=x.from+'_'+x.to,ok=!!st[key];h+='<div class="row"><span class="grow"><b>'+esc(x.from===S.me?'우리 집':fname(x.from))+' → '+esc(x.to===S.me?'우리 집':fname(x.to))+'</b><br><span class="note num">'+won(x.a)+' · '+(ok?'받았어요':'아직 안 받았어요')+'</span></span>'+(x.to===S.me&&S.canWrite?'<button class="btn soft sm" data-a="paid" data-k="'+esc(key)+'" data-v="'+(ok?'0':'1')+'">'+(ok?'되돌리기':'받았어요')+'</button>':'')+'</div>';});
+  h+='<p class="note" style="padding:8px 0 4px">송금은 각자 은행 앱으로 하고, 여기에는 기록만 남겨요.</p></section>';
+  h+='<section class="card"><h2 style="padding:6px 0">쓴 내역</h2>';
+  if(!items.length)h+='<p class="note" style="padding-bottom:8px">아직 없어요.</p>';
+  items.forEach(function(c){h+='<div class="row"><span class="when" style="width:44px">'+Number(String(c.date).slice(8))+'일</span><span class="grow">'+esc(c.fam===S.me?'우리 집':fname(c.fam))+' · '+esc(c.item)+'</span><span class="num">'+won(c.amount)+'</span>'+(S.canWrite?'<button class="linkbtn" data-a="delcost" data-id="'+esc(c.id)+'" aria-label="'+esc(c.item)+' 지우기">지우기</button>':'')+'</div>';});
+  h+='</section>';
+  if(S.canWrite)h+='<form class="card stack" data-f="cost"><h2>쓴 비용 추가하기</h2><label for="cItem">무엇을 샀나요</label><input id="cItem" maxlength="40" required placeholder="예: 과일, 떡"><div class="row2"><div><label for="cAmt">금액 (원)</label><input id="cAmt" type="number" inputmode="numeric" min="1" max="10000000" step="1" required></div><div><label for="cWho">낸 가족</label><select id="cWho">'+S.fams.map(function(f){return '<option value="'+esc(f.id)+'"'+(f.id===S.me?' selected':'')+'>'+esc(f.name)+'</option>';}).join('')+'</select></div></div><button class="btn">추가하기</button></form>';
+  return h;
+}
+function vAlerts(){
+  var h=BACK+'<h1>알림</h1>'+swapCards();
+  if(!S.events.length)h+='<section class="card"><p class="note">아직 알림이 없어요.</p></section>';
+  S.events.forEach(function(e){var d=new Date(e.at||0);h+='<section class="card stack" style="gap:2px"><p class="note">'+esc(lab(ymd(d)))+' '+esc(ft(pad(d.getHours())+':'+pad(d.getMinutes())))+'</p><p>'+esc(e.text)+'</p></section>';});
+  h+='<p class="note">지금은 앱을 열었을 때 알림을 보여 줘요.</p>';
+  return h;
+}
+function vGroup(){
+  var g=S.group,h=BACK+'<h1>모임 설정</h1>';
+  h+='<section class="stack"><h2>나는 어느 가족인가요?</h2><p class="note">내 계정에 기억돼요. 엄마와 아빠가 각자 가입해서 같은 가족을 골라도 돼요.</p>'+S.fams.map(function(f){var on=f.id===S.me;return '<button class="opt" aria-pressed="'+on+'" data-a="setme" data-id="'+esc(f.id)+'">'+av(f.id)+'<span class="grow"><b>'+esc(f.name)+'</b><span class="d">'+esc((f.kids||[]).map(function(k){return k.name;}).join(', ')||'아이 없음')+'</span></span>'+(on?'<span class="check" aria-hidden="true">✓</span>':'')+'</button>';}).join('')+'</section>';
+  h+='<section class="card stack"><h2>가족 초대</h2><p class="note">초대 링크를 받은 이웃이 가입하면 이 모임에 바로 들어와요. 코드를 직접 알려 줘도 돼요.</p><p class="num" style="font-size:22px;font-weight:700;letter-spacing:2px">'+esc(S.code||'불러오는 중')+'</p><button class="btn soft" data-a="copyinvite">초대 링크 복사</button></section>';
+  if(S.canWrite){
+    h+='<form class="card stack" data-f="group"><h2>모임 정보</h2><label for="gName">모임 이름</label><input id="gName" maxlength="30" required value="'+esc(g.name||'')+'"><label for="gArea">동네</label><input id="gArea" maxlength="30" placeholder="예: 서울 마포구 성산동" value="'+esc(g.area||'')+'"><div class="row2"><div><label for="gStart">시작 시간</label><input id="gStart" type="time" required value="'+esc(g.start||'16:00')+'"></div><div><label for="gEnd">끝나는 시간</label><input id="gEnd" type="time" required value="'+esc(g.end||'18:30')+'"></div></div><button class="btn soft">저장</button></form>';
+    h+='<section class="card stack"><h2>가족과 아이</h2>';
+    S.fams.forEach(function(f){h+='<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;align-items:center;gap:10px">'+av(f.id)+'<b style="flex:1">'+esc(f.name)+'</b>'+(S.fams.length>2?'<button class="linkbtn" data-a="delfam" data-id="'+esc(f.id)+'">'+(S.confirm==='fam'+f.id?'정말 빼기':'모임에서 빼기')+'</button>':'')+'</div><form class="inline" data-f="addkid" data-id="'+esc(f.id)+'"><input id="ak_'+esc(f.id)+'" maxlength="20" required placeholder="아이 이름" aria-label="'+esc(f.name)+' 아이 이름"><button class="btn soft sm">아이 추가</button></form><label for="cap_'+esc(f.id)+'">한 번에 돌볼 수 있는 아이 수 (우리 아이 포함)</label><select id="cap_'+esc(f.id)+'" data-c="cap" data-id="'+esc(f.id)+'"><option value="0">제한 없음</option>'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'"'+(Number(f.cap)===n?' selected':'')+'>최대 '+n+'명</option>';}).join('')+'</select>'+(over(f.id)?'<p class="note" style="color:var(--warn-ink)">지금 모임 아이는 '+allKids().length+'명이라 이 집 정원을 넘어요. 자동 배정에서 빠져요.</p>':'')+'</div>';});
+    h+='<form class="inline" data-f="addfam" style="border-top:1px solid var(--line);padding-top:12px"><input id="newFam" maxlength="20" required placeholder="새 가족 이름 (예: 민준이네)" aria-label="새 가족 이름"><button class="btn sm">가족 추가</button></form></section>';
+    h+='<section class="card warn stack"><h2>모든 데이터 지우기</h2><p class="note">가족, 일정, 기록, 소식, 비용이 모두 지워지고 되돌릴 수 없어요. 예시 데이터를 지우고 우리 모임으로 새로 시작할 때 써요.</p><button class="btn plain" data-a="reset">'+(S.confirm==='reset'?'정말 모두 지우기':'모두 지우고 새로 시작')+'</button></section>';
+  }
+  h+='<section class="card stack"><h2>내 계정</h2><p class="note">'+esc(S.email)+'</p><button class="btn plain" data-a="logout">로그아웃</button><button class="linkbtn" data-a="delaccount">'+(S.confirm==='acct'?'정말 계정 지우기':'계정 지우기')+'</button></section>';
+  return h;
+}
+var LOGO='<svg role="img" aria-label="아이두레 로고" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#0F766E"/><path d="M20 46L48 22l28 24" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="63" r="9" fill="#FFFFFF"/><circle cx="60" cy="65" r="7" fill="#9FE0D6"/></svg>';
+function vIntro(){
+  var feats=[['<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','돌봄 달력','누가 언제 어느 집에서 돌보는지 한눈에'],['<path d="M5 20V10M12 20V4M19 20v-7"/>','공평한 순번','돌봄 횟수를 기록하고 자동으로 배정해요'],['<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','아이 정보 카드','알레르기와 비상 연락처를 미리 공유해요']];
+  var h='<section class="welcome" style="padding-top:44px">'+LOGO+'<h1 style="font-size:34px;margin-top:10px">아이두레</h1><p style="color:var(--sub);font-size:16px">이웃과 번갈아 돌보는 우리 동네 공동육아</p></section>';
+  h+='<ul class="feats">'+feats.map(function(f){return '<li class="card"><span class="fi" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+f[0]+'</svg></span><div><h2 style="font-size:15px">'+f[1]+'</h2><p class="note">'+f[2]+'</p></div></li>';}).join('')+'</ul>';
+  h+='<div class="stack" style="margin-top:auto;padding-top:16px"><button class="btn" data-a="enter">시작하기</button><p class="note" style="text-align:center">초대받은 이웃만 모임에 들어올 수 있어요</p></div>';
+  return h;
+}
+function vAuth(){
+  var up=S.authMode==='signup';
+  var h='<section class="welcome" style="padding-top:28px">'+LOGO+'<h1 style="font-size:30px;margin-top:8px">아이두레</h1><p style="color:var(--sub)">이웃과 번갈아 돌보는 우리 동네 공동육아</p></section>';
+  h+='<div class="seg" role="group" aria-label="로그인 또는 가입"><button data-a="authmode" data-m="login" aria-pressed="'+!up+'">로그인</button><button data-a="authmode" data-m="signup" aria-pressed="'+up+'">처음이에요</button></div>';
+  h+='<form class="card stack" data-f="auth"><label for="auEmail">이메일</label><input id="auEmail" type="email" autocomplete="email" required value="'+esc(S.email)+'"><label for="auPass">비밀번호'+(up?' (8자 이상)':'')+'</label><input id="auPass" type="password" autocomplete="'+(up?'new-password':'current-password')+'" minlength="8" required>'+(S.authMsg?'<p class="pill" style="min-height:0;padding:8px 10px;border-radius:10px;font-weight:500">'+esc(S.authMsg)+'</p>':'')+'<button class="btn">'+(up?'가입하기':'로그인')+'</button></form>';
+  if(lsGet('aidure-join'))h+='<p class="note" style="text-align:center">초대받은 모임이 있어요. 로그인하면 바로 들어가요.</p>';
+  return h;
+}
+function vJoin(){
+  var h='<section class="welcome" style="padding-top:28px">'+LOGO+'<h1 style="font-size:26px;margin-top:8px">어떻게 시작할까요?</h1></section>';
+  h+='<form class="card stack" data-f="join"><h2>초대받았어요</h2><label for="jCode">초대 코드</label><input id="jCode" maxlength="12" autocapitalize="characters" autocomplete="off" required placeholder="예: 7F3A9C2D"><button class="btn">모임 들어가기</button></form>';
+  h+='<section class="card stack"><h2>우리 모임을 새로 만들어요</h2><p class="note">모임을 만든 뒤 이웃에게 초대 링크를 보내요.</p><button class="btn ghost" data-a="creategroup">새 모임 만들기</button></section>';
+  h+='<button class="linkbtn" data-a="logout" style="align-self:center">로그아웃</button>';
+  return h;
+}
+function vSetup(){
+  var h='<section class="welcome"><svg role="img" aria-label="아이두레 로고" width="76" height="76" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#0F766E"/><path d="M20 46L48 22l28 24" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="63" r="9" fill="#FFFFFF"/><circle cx="60" cy="65" r="7" fill="#9FE0D6"/></svg><h1 style="font-size:30px">아이두레</h1><p style="color:var(--sub)">이웃과 번갈아 돌보는 우리 동네 공동육아</p></section>';
+  if(!S.canWrite)return h+'<section class="card"><p>아직 만들어진 모임이 없어요. 모임은 편집 권한이 있는 사람이 만들 수 있어요.</p></section>';
+  h+='<form class="card stack" data-f="setup"><h2>새 모임 만들기</h2><label for="gName">모임 이름</label><input id="gName" maxlength="30" required placeholder="예: 햇살마을 3단지 품앗이"><label for="gArea">동네</label><input id="gArea" maxlength="30" required placeholder="예: 서울 마포구 성산동"><p class="note">걸어서 오갈 수 있는 이웃끼리 모이도록 동 단위로 적어 주세요. 정확한 주소는 적지 않아요.</p><div class="row2"><div><label for="gStart">시작 시간</label><input id="gStart" type="time" value="16:00" required></div><div><label for="gEnd">끝나는 시간</label><input id="gEnd" type="time" value="18:30" required></div></div><p class="lbl">함께할 가족 (2가족 이상, 첫 줄이 우리 집)</p>';
+  for(var i=1;i<=4;i++)h+='<div class="row2"><div><label for="sf'+i+'">가족 '+i+'</label><input id="sf'+i+'" maxlength="20" placeholder="예: 서연이네"></div><div><label for="sk'+i+'">아이 이름</label><input id="sk'+i+'" maxlength="20" placeholder="예: 서연"></div></div>';
+  return h+'<button class="btn">모임 만들기</button><p class="note">가족과 아이는 나중에 더 추가할 수 있어요.</p></form>';
+}
+var VF={home:vHome,calendar:vCal,records:vRecords,kids:vKids,swap:vSwap,finish:vFinish,feed:vFeed,costs:vCosts,alerts:vAlerts,group:vGroup};
+var lastView='';
+function render(force){
+  var v=$('#view'),ae=document.activeElement;
+  if(!force&&ae&&v.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){S.pending=true;return;}
+  S.pending=false;
+  var h,top=v.scrollTop;
+  if(S.state==='nodb')h='<section class="card stack"><h2>서버에 연결할 수 없어요</h2><p class="note">'+esc(S.err||'인터넷 연결을 확인하고 다시 열어 주세요.')+'</p></section>';
+  else if(S.state==='auth')h=S.intro?vIntro():vAuth();
+  else if(S.state==='join')h=vJoin();
+  else if(S.state==='loading')h='<p class="note">불러오는 중이에요…</p>'+(S.slow?'<section class="card warn"><p class="note">아직 데이터에 연결하지 못했어요. 연결되면 자동으로 보여 드려요.</p></section>':'');
+  else if(!S.group)h=vSetup();
+  else h=(VF[S.view]||vHome)();
+  v.innerHTML=h;
+  var introOn=S.state==='auth'||S.state==='join'||(S.state==='ok'&&!S.group);document.getElementById('app').classList.toggle('intro',introOn);
+  var key=S.state+(S.state==='auth'?String(S.intro):S.group?S.view:'setup');
+  v.scrollTop=key===lastView?top:0;lastView=key;
+  var tabs=document.querySelectorAll('#tabs a');
+  for(var i=0;i<tabs.length;i++){if(tabs[i].dataset.t===S.view&&S.group)tabs[i].setAttribute('aria-current','page');else tabs[i].removeAttribute('aria-current');}
+  var n=S.events.filter(function(e){return (e.at||0)>S.seen;}).length+S.swaps.filter(function(s){return s.status==='open'&&s.from!==S.me&&(s.to===S.me||(s.to==='any'&&!(s.no&&s.no[S.me])));}).length;
+  var b=$('#badge');b.textContent=n>9?'9+':String(n);b.style.display=n&&S.group?'flex':'none';
+  $('#bell').setAttribute('aria-label',n?'알림, 새 알림 '+n+'개':'알림');
+  hydrate();
+}
+function route(){
+  var name=(location.hash||'').replace(/^#/,'');
+  S.view=VIEWS.indexOf(name)>=0?name:'home';S.confirm='';
+  if(S.view==='alerts'){render(true);S.seen=Date.now();lsSet('aidure-seen',S.seen);return;}
+  render(true);
+}
+function go(name){if(('#'+name)===location.hash)route();else location.hash=name;}
+
+/* ---------- 동작 ---------- */
+function val(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+function act(a,ds){
+  var t=today();
+  if(a==='enter'){S.intro=false;lsSet('aidure-intro','1');render(true);}
+  else if(a==='authmode'){S.authMode=ds.m;S.authMsg='';render(true);}
+  else if(a==='logout'){sb.auth.signOut().catch(function(){});}
+  else if(a==='creategroup'){if(S.busy)return;S.busy=true;sb.rpc('create_group').then(function(r){S.busy=false;if(r.error||!r.data){flash('모임을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');return;}enter(r.data);},function(){S.busy=false;flash('모임을 만들지 못했어요.');});}
+  else if(a==='copyinvite'){var link=location.origin+location.pathname+'?join='+S.code;var done=function(){flash('초대 링크를 복사했어요. 카톡으로 보내 주세요.');};try{navigator.clipboard.writeText(link).then(done,function(){flash(link);});}catch(e){flash(link);}}
+  else if(a==='delaccount'){if(S.confirm!=='acct'){S.confirm='acct';render(true);return;}S.confirm='';sb.rpc('delete_my_account').then(function(r){if(r.error){flash('계정을 지우지 못했어요. 잠시 뒤 다시 눌러 주세요.');return;}sb.auth.signOut().catch(function(){});flash('계정을 지웠어요.');});}
+  else if(a==='selday'){S.selDay=ds.d;render(true);}
+  else if(a==='calprev'||a==='calnext'){var d=new Date(S.cal.y,S.cal.m+(a==='calprev'?-1:1),1);S.cal={y:d.getFullYear(),m:d.getMonth()};S.selDay=null;render(true);}
+  else if(a==='costprev'||a==='costnext'){var c=new Date(S.cost.y,S.cost.m+(a==='costprev'?-1:1),1);S.cost={y:c.getFullYear(),m:c.getMonth()};render(true);}
+  else if(a==='period'){S.period=ds.p;render(true);}
+  else if(a==='kid'){S.kid=ds.id;S.editKid=false;render(true);}
+  else if(a==='kidedit'){S.editKid=true;render(true);}
+  else if(a==='kidcancel'){S.editKid=false;render(true);}
+  else if(a==='goswap'){S.swapDate=ds.d;S.swapTo=null;go('swap');}
+  else if(a==='swapto'){S.swapTo=ds.to;var keep=val('swapNote');render(true);var n=document.getElementById('swapNote');if(n)n.value=keep;}
+  else if(a==='pick'){S.fin.picked[ds.id]=!S.fin.picked[ds.id];render(true);}
+  else if(a==='setme'){S.me=ds.id;S.who=ds.id;lsSet('aidure-me',ds.id);if(S.db&&uid)S.db.doc('who/'+uid).set({fam:ds.id}).catch(function(){});S.kid=null;S.fin.date=null;flash(fname(ds.id)+' 입장으로 보고 있어요');render(true);}
+  else if(a==='auto')autoAssign();
+  else if(a==='swapyes'||a==='swapno')answerSwap(ds.id,a==='swapyes');
+  else if(a==='swapcancel')write(function(){return S.db.doc('swaps/'+ds.id).update({status:'cancelled'});}).then(function(){render(true);});
+  else if(a==='photoclear'){if(S.draft.url){try{URL.revokeObjectURL(S.draft.url);}catch(e){}}S.draft.file=null;S.draft.url='';render(true);}
+  else if(a==='delpost'){var ph=null;S.posts.forEach(function(x){if(x.id===ds.id)ph=x.photo;});write(function(){return S.db.doc('posts/'+ds.id).delete().then(function(){if(S.assets&&okId(ph))return S.assets.delete(ph).catch(function(){});});});}
+  else if(a==='delcost')write(function(){return S.db.doc('costs/'+ds.id).delete();});
+  else if(a==='paid'){var ym=S.cost.y+'-'+pad(S.cost.m+1),p={};p[ds.k]=ds.v==='1';write(function(){var ref=S.db.doc('settle/'+ym);return S.settle[ym]?ref.update({done:p}):ref.set({done:p});});}
+  else if(a==='delfam'){if(S.confirm!=='fam'+ds.id){S.confirm='fam'+ds.id;render(true);return;}S.confirm='';var nm=fname(ds.id);write(function(){return S.db.doc('families/'+ds.id).delete().then(function(){return log(nm+'가 모임에서 빠졌어요');});});}
+  else if(a==='reset'){if(S.confirm!=='reset'){S.confirm='reset';render(true);return;}S.confirm='';resetAll();}
+}
+function chg(c,el){
+  if(c==='photo'){var f=el.files&&el.files[0];if(!f)return;if(!/^image\//.test(f.type||'')){flash('사진 파일만 올릴 수 있어요.');return;}if(S.draft.url){try{URL.revokeObjectURL(S.draft.url);}catch(e){}}S.draft.file=f;S.draft.url=URL.createObjectURL(f);render(true);return;}
+  if(c==='swapdate'){S.swapDate=el.value;S.swapTo=null;render(true);}
+  else if(c==='dayhost'){var d=el.dataset.d,v=el.value;write(function(){return saveDay(d,{host:v,done:false}).then(function(){return log(lab(d)+' 담당이 '+(v?fname(v):'없음')+'으로 바뀌었어요');});}).then(function(ok){if(ok&&v&&over(v))flash(fname(v)+'는 정원을 넘어요. 그래도 맡기려면 그대로 두세요.');render(true);});}
+  else if(c==='cap'){var fid=el.dataset.id,n=Math.max(0,Math.min(10,Number(el.value)||0));write(function(){return S.db.doc('families/'+fid).update({cap:n});}).then(function(ok){if(ok)flash(n?fname(fid)+' 정원을 최대 '+n+'명으로 정했어요':fname(fid)+' 정원 제한을 풀었어요');render(true);});}
+}
+function sub(f,form){
+  var t=today();
+  if(f==='auth'){var em=val('auEmail'),pw=document.getElementById('auPass').value;S.email=em;if(S.busy)return;S.busy=true;
+    var done=function(){S.busy=false;};
+    if(S.authMode==='signup')sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}).then(function(r){done();if(r.error){S.authMsg=/registered/i.test(r.error.message||'')?'이미 가입한 이메일이에요. 로그인해 주세요.':'가입하지 못했어요. 이메일과 비밀번호(8자 이상)를 확인해 주세요.';render(true);return;}if(!(r.data&&r.data.session)){S.authMode='login';S.authMsg='메일함에서 인증 링크를 누른 뒤 로그인해 주세요.';render(true);}},function(){done();flash('연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.');});
+    else sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){done();if(r.error){S.authMsg=/confirm/i.test(r.error.message||'')?'메일함에서 인증 링크를 먼저 눌러 주세요.':'이메일이나 비밀번호가 맞지 않아요.';render(true);}},function(){done();flash('연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.');});
+    return;}
+  if(f==='join'){var cd=val('jCode').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!cd)return;if(S.busy)return;S.busy=true;sb.rpc('join_group',{code:cd}).then(function(r){S.busy=false;if(r.error||!r.data){flash('초대 코드를 찾을 수 없어요. 다시 확인해 주세요.');return;}enter(r.data);},function(){S.busy=false;flash('연결하지 못했어요.');});return;}
+  if(f==='setup'){
+    var fams=[];for(var i=1;i<=4;i++){var n=val('sf'+i),k=val('sk'+i);if(n)fams.push({id:'f'+rid(),name:n,c:i-1,order:i,kids:k?[{id:'k'+rid(),name:k}]:[]});}
+    if(fams.length<2){flash('가족을 2가족 이상 적어 주세요.');return;}
+    var g={name:val('gName'),area:val('gArea'),start:val('gStart'),end:val('gEnd'),sample:false};
+    write(function(){var p=Promise.resolve();fams.forEach(function(x){p=p.then(function(){var b=Object.assign({},x);delete b.id;return S.db.doc('families/'+x.id).set(b);});});
+      return p.then(function(){return S.db.doc('group/main').set(g);}).then(function(){S.me=fams[0].id;S.who=S.me;lsSet('aidure-me',S.me);return S.db.doc('who/'+uid).set({fam:S.me}).then(function(){return log(g.name+' 모임이 만들어졌어요');});});}).then(function(ok){if(ok){flash('모임을 만들었어요. 달력에서 자동 배정을 눌러 보세요.');go('calendar');}});
+  }
+  else if(f==='group'){var g2={name:val('gName'),area:val('gArea'),start:val('gStart'),end:val('gEnd')};write(function(){return S.db.doc('group/main').update(g2);}).then(function(ok){if(ok){flash('저장했어요');render(true);}});}
+  else if(f==='addfam'){var nm=val('newFam');if(!nm)return;var maxO=0;S.fams.forEach(function(x){maxO=Math.max(maxO,Number(x.order)||0);});
+    write(function(){return S.db.doc('families/f'+rid()).set({name:nm,c:S.fams.length%PAL.length,order:maxO+1,kids:[]}).then(function(){return log(nm+'가 모임에 들어왔어요');});}).then(function(){render(true);});}
+  else if(f==='addkid'){var id=form.dataset.id,kn=val('ak_'+id),fm=fam(id);if(!kn||!fm)return;var kids=(fm.kids||[]).map(function(k){return Object.assign({},k);});kids.push({id:'k'+rid(),name:kn});
+    write(function(){return S.db.doc('families/'+id).update({kids:kids});}).then(function(){render(true);});}
+  else if(f==='kid'){var kk=null;allKids().forEach(function(x){if(x.id===S.kid)kk=x;});if(!kk)return;var fm2=fam(kk.fam);
+    var list=(fm2.kids||[]).map(function(k){if(k.id!==kk.id)return Object.assign({},k);var o={id:k.id,name:val('kf_name')||k.name};KF.forEach(function(x){o[x[0]]=val('kf_'+x[0]);});return o;});
+    write(function(){return S.db.doc('families/'+kk.fam).update({kids:list});}).then(function(ok){if(ok){S.editKid=false;flash('저장했어요');render(true);}});}
+  else if(f==='swap'){var opts=swapOptions(),o=null;opts.forEach(function(x){if(x.to===S.swapTo)o=x;});if(!o||!S.swapDate)return;var note=val('swapNote'),date=S.swapDate;
+    write(function(){return S.db.collection('swaps').add({from:S.me,date:date,to:o.to,toDate:o.toDate,note:note,status:'open',at:Date.now()}).then(function(){return log(fname(S.me)+'가 '+lab(date)+' 교대를 요청했어요');});}).then(function(ok){if(ok){flash('요청을 보냈어요. 수락하면 달력이 자동으로 바뀌어요.');go('home');}});}
+  else if(f==='finish'){var d=finishTarget();if(!d)return;var kids2=allKids().filter(function(k){return k.fam!==S.me;});if(!kids2.every(function(k){return S.fin.picked[k.id];}))return;
+    var memo=val('finMemo'),pk={};kids2.forEach(function(k){pk[k.id]=true;});
+    write(function(){return saveDay(d.date,{done:true,doneAt:Date.now(),memo:memo,picked:pk}).then(function(){return memo?S.db.collection('posts').add({fam:S.me,text:memo,at:Date.now(),care:d.date}):null;}).then(function(){return log(fname(S.me)+' 돌봄이 끝났어요 · 아이 '+kids2.length+'명 귀가 확인 · '+hours()+'시간 기록');});}).then(function(ok){if(ok){S.fin={date:null,picked:{},memo:''};flash(hours()+'시간이 기록됐어요.');go('records');}});}
+  else if(f==='post'){var tx=val('postText'),file=S.assets?S.draft.file:null;if(!tx&&!file){flash('글을 적거나 사진을 골라 주세요.');return;}if(S.posting)return;S.draft.text=tx;S.posting=true;render(true);
+    var up=file?shrink(file).then(function(b){return S.assets.upload(b,{type:'image/jpeg'});}):Promise.resolve(null);
+    up.then(function(r){return write(function(){var doc={fam:S.me,text:tx,at:Date.now()};if(r&&r.id)doc.photo=r.id;return S.db.collection('posts').add(doc);});},function(e){
+      var c=e&&e.code;flash(c==='too_large'?'사진이 너무 커요. 더 작은 사진을 골라 주세요.':c==='quota_or_state'?'사진 저장 공간이 가득 찼어요. 오래된 소식을 지워 주세요.':c==='unsupported_type'?'이 사진 형식은 올릴 수 없어요.':e&&e.message==='decode'?'이 사진은 열 수 없어요. 다른 사진을 골라 주세요.':'사진을 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.');return false;})
+    .then(function(ok){S.posting=false;if(ok)clearDraft();render(true);});}
+  else if(f==='cost'){var it=val('cItem'),am=Math.round(Number(val('cAmt'))),who=val('cWho');if(!it||!(am>0)||!fam(who)){flash('무엇을 샀는지와 금액을 적어 주세요.');return;}
+    var cy=S.cost.y+'-'+pad(S.cost.m+1),cd=t.slice(0,7)===cy?t:cy+'-01';
+    write(function(){return S.db.collection('costs').add({fam:who,item:it,amount:am,date:cd,at:Date.now()});}).then(function(){render(true);});}
+}
+function autoAssign(){
+  if(S.fams.length<2){flash('가족이 2가족 이상 있어야 배정할 수 있어요.');return;}
+  var y=S.cal.y,m=S.cal.m,ym=y+'-'+pad(m+1),t=today(),dim=new Date(y,m+1,0).getDate();
+  var cnt={};S.fams.forEach(function(f){cnt[f.id]=0;});allDays().forEach(function(d){if(cnt[d.host]!=null)cnt[d.host]++;});
+  var el=S.fams.filter(function(f){return !over(f.id);}),skipped=S.fams.length-el.length;
+  if(!el.length){flash('모든 가족이 정원을 넘어서 배정할 수 없어요. 모임 설정에서 정원을 확인해 주세요.');return;}
+  var patch={},prev=null,n=0;
+  for(var d=1;d<=dim;d++){var s=ym+'-'+pad(d),w=new Date(y,m,d).getDay(),ex=day(s);
+    if(ex){prev=ex.host;continue;}
+    if(w===0||w===6||s<t)continue;
+    var best=null;el.forEach(function(f){if(f.id===prev&&el.length>1)return;if(!best||cnt[f.id]<cnt[best.id])best=f;});
+    patch[String(d)]={host:best.id,done:false};cnt[best.id]++;prev=best.id;n++;}
+  if(!n){flash('채울 빈 평일이 없어요.');return;}
+  write(function(){return saveDays(ym,patch).then(function(){return log((m+1)+'월 일정 '+n+'일이 자동으로 배정됐어요');});}).then(function(ok){if(ok){flash(n+'일을 배정했어요.'+(skipped?' 정원을 넘는 '+skipped+'가족은 뺐어요.':''));render(true);}});
+}
+function answerSwap(id,yes){
+  var s=null;S.swaps.forEach(function(x){if(x.id===id)s=x;});if(!s)return;var ref=S.db.doc('swaps/'+id),me=S.me;
+  if(!yes){write(function(){if(s.to==='any'){var no={};no[me]=true;return ref.update({no:no});}return ref.update({status:'declined'}).then(function(){return log(fname(me)+'가 '+lab(s.date)+' 교대 요청을 받기 어렵다고 답했어요');});}).then(function(){render(true);});return;}
+  var d=day(s.date);
+  if(!d||d.host!==s.from||d.done){write(function(){return ref.update({status:'void'});}).then(function(){flash('일정이 이미 바뀌어서 요청이 취소됐어요.');render(true);});return;}
+  write(function(){return saveDay(s.date,{host:me}).then(function(){var d2=s.toDate?day(s.toDate):null;if(d2&&d2.host===me&&!d2.done)return saveDay(s.toDate,{host:s.from});})
+    .then(function(){return ref.update({status:'accepted',by:me});}).then(function(){return log(fname(me)+'가 교대를 수락했어요 · '+lab(s.date)+'은 '+fname(me)+(s.toDate?', '+lab(s.toDate)+'은 '+fname(s.from):''));});})
+    .then(function(ok){if(ok){flash('수락했어요. 달력이 바뀌었어요.');render(true);}});
+}
+function resetAll(){
+  write(function(){
+    var cols=['events','posts','costs','swaps','settle','months','families'],p=Promise.resolve();
+    if(S.assets)p=p.then(function(){return S.db.collection('posts').limit(1000).get();}).then(function(snap){var q=Promise.resolve();snap.docs.forEach(function(d){var ph=(d.data()||{}).photo;if(okId(ph))q=q.then(function(){return S.assets.delete(ph).catch(function(){});});});return q;});
+    cols.forEach(function(c){p=p.then(function(){return S.db.collection(c).limit(1000).get();}).then(function(snap){var q=Promise.resolve();snap.docs.forEach(function(d){q=q.then(function(){return S.db.doc(c+'/'+d.id).delete();});});return q;});});
+    return p.then(function(){return S.db.doc('group/main').delete();});
+  }).then(function(ok){if(ok){S.me=null;flash('모두 지웠어요. 새 모임을 만들어 주세요.');go('home');}});
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();act(b.dataset.a,b.dataset);});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.c)chg(t.dataset.c,t);});
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='finMemo')S.fin.memo=e.target.value;if(e.target&&e.target.id==='postText')S.draft.text=e.target.value;});
+document.addEventListener('submit',function(e){e.preventDefault();var f=e.target;if(f.dataset&&f.dataset.f)sub(f.dataset.f,f);});
+document.addEventListener('focusout',function(){setTimeout(function(){if(S.pending)render();},500);});
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.dataset&&t.dataset.ph&&t.parentNode){var d=document.createElement('p');d.className='note';d.textContent='사진을 불러올 수 없어요.';t.parentNode.replaceChild(d,t);}},true);
+window.addEventListener('hashchange',route);
+
+/* ---------- 서버 연결 (Supabase) ---------- */
+var CFG=window.AIDURE_CONFIG||{},sb=null,uid=null,gid=null,chan=null,unsub=[];
+function mapErr(e){var c=String((e&&e.code)||'');return {code:c==='42501'?'invalid_argument':'unavailable',message:(e&&e.message)||''};}
+function copy(o){return JSON.parse(JSON.stringify(o));}
+function merge(a,b){Object.keys(b).forEach(function(k){var x=b[k],y=a[k];if(x&&typeof x==='object'&&!Array.isArray(x)&&y&&typeof y==='object'&&!Array.isArray(y))merge(y,x);else a[k]=x;});return a;}
+function makeDb(g){
+  var cache={},subs=[],ready=false,alive=true;
+  function fire(){if(!alive)return;subs.forEach(function(f){try{f();}catch(e){}});}
+  function has(k){return Object.prototype.hasOwnProperty.call(cache,k);}
+  function ds(c,id){var k=c+'/'+id,h=has(k),d=h?cache[k]:undefined;return {id:id,exists:h,data:function(){return d;},metadata:{fromCache:!ready,hasPendingWrites:false}};}
+  function qs(c,ord,lim){var out=[];Object.keys(cache).forEach(function(k){var i=k.indexOf('/');if(k.slice(0,i)===c)out.push(ds(c,k.slice(i+1)));});
+    if(ord)out.sort(function(x,y){var p=Number((x.data()||{})[ord[0]])||0,q=Number((y.data()||{})[ord[0]])||0;return ord[1]==='desc'?q-p:p-q;});
+    else out.sort(function(x,y){return x.id<y.id?-1:x.id>y.id?1:0;});
+    if(lim)out=out.slice(0,lim);return {docs:out,size:out.length,empty:!out.length,metadata:{fromCache:!ready}};}
+  function put(c,id,data){return sb.from('docs').upsert({group_id:g,coll:c,id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){if(r.error)throw mapErr(r.error);cache[c+'/'+id]=data;fire();});}
+  function doc(path){var i=path.indexOf('/'),c=path.slice(0,i),id=path.slice(i+1);return {id:id,path:path,
+    get:function(){return Promise.resolve(ds(c,id));},
+    set:function(d){return put(c,id,copy(d));},
+    update:function(d){var k=c+'/'+id;if(!has(k))return Promise.reject({code:'unavailable',message:'missing'});return put(c,id,merge(copy(cache[k]),copy(d)));},
+    delete:function(){return sb.from('docs').delete().eq('group_id',g).eq('coll',c).eq('id',id).then(function(r){if(r.error)throw mapErr(r.error);delete cache[c+'/'+id];fire();});},
+    onSnapshot:function(cb){var f=function(){if(ready)cb(ds(c,id));};subs.push(f);f();return function(){};}};}
+  function coll(c,ord,lim){return {path:c,doc:function(id){return doc(c+'/'+(id||rid()+rid()));},
+    add:function(d){var r=doc(c+'/'+rid()+rid());return r.set(d).then(function(){return r;});},
+    orderBy:function(f,dir){return coll(c,[f,dir||'asc'],lim);},limit:function(n){return coll(c,ord,n);},
+    get:function(){return Promise.resolve(qs(c,ord,lim));},
+    onSnapshot:function(cb){var f=function(){if(ready)cb(qs(c,ord,lim));};subs.push(f);f();return function(){};}};}
+  function load(){return sb.from('docs').select('coll,id,data').eq('group_id',g).then(function(r){if(r.error)throw mapErr(r.error);var m={};(r.data||[]).forEach(function(x){m[x.coll+'/'+x.id]=x.data;});cache=m;ready=true;fire();});}
+  var first=true;
+  chan=sb.channel('docs-'+g).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'group_id=eq.'+g},function(p){
+    var n=p['new']||{},o=p.old||{};
+    if(p.eventType==='DELETE'){if(o.coll)delete cache[o.coll+'/'+o.id];}else if(n.coll)cache[n.coll+'/'+n.id]=n.data;
+    fire();
+  }).subscribe(function(st){if(st==='SUBSCRIBED'){if(!first)load().catch(function(){});first=false;}});
+  return {doc:doc,collection:function(c){return coll(c);},load:load,stop:function(){alive=false;}};
+}
+function makeAssets(g){var urls={};return {
+  upload:function(blob){var path=g+'/'+rid()+rid()+'.jpg';return sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',upsert:false}).then(function(r){if(r.error)throw {code:'upstream_error',message:r.error.message};return {id:path};});},
+  'delete':function(path){return sb.storage.from('photos').remove([path]).then(function(){return {deleted:true};});},
+  url:function(path){if(!urls[path])urls[path]=sb.storage.from('photos').createSignedUrl(path,3600).then(function(r){if(r.error||!r.data)throw new Error('url');return r.data.signedUrl;});return urls[path];}};}
+function hydrate(){
+  if(!S.assets)return;var imgs=document.querySelectorAll('img[data-sid]');
+  for(var i=0;i<imgs.length;i++)(function(im){var id=im.dataset.sid;im.removeAttribute('data-sid');if(!okId(id))return;S.assets.url(id).then(function(u){im.src=u;},function(){if(im.parentNode){var d=document.createElement('p');d.className='note';d.textContent='사진을 불러올 수 없어요.';im.parentNode.replaceChild(d,im);}});})(imgs[i]);
+}
+function list(snap){return snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});}
+function pickMe(){
+  if(S.who&&fam(S.who)){S.me=S.who;return;}
+  if(!S.me||!fam(S.me)){var saved=lsGet('aidure-me');S.me=saved&&fam(saved)?saved:(S.fams[0]?S.fams[0].id:null);}
+}
+function start(db){
+  S.db=db;
+  var timer=setTimeout(function(){if(S.state==='loading'){S.slow=true;render();}},10000);
+  db.doc('group/main').onSnapshot(function(snap){S.group=snap.exists?snap.data():null;S.state='ok';clearTimeout(timer);S.slow=false;render();});
+  db.doc('who/'+uid).onSnapshot(function(snap){S.who=snap.exists?(snap.data().fam||null):null;pickMe();render();});
+  db.collection('families').onSnapshot(function(snap){S.fams=list(snap).sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);});pickMe();render();});
+  db.collection('months').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data();});S.months=m;render();});
+  db.collection('settle').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data();});S.settle=m;render();});
+  db.collection('swaps').onSnapshot(function(snap){S.swaps=list(snap);render();});
+  db.collection('costs').onSnapshot(function(snap){S.costs=list(snap);render();});
+  db.collection('posts').orderBy('at','desc').limit(50).onSnapshot(function(snap){S.posts=list(snap);render();});
+  db.collection('events').orderBy('at','desc').limit(30).onSnapshot(function(snap){S.events=list(snap);render();});
+  db.load().catch(function(){S.state='nodb';S.err='모임 데이터를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.';render(true);});
+}
+function leave(){
+  if(S.db&&S.db.stop)S.db.stop();
+  if(chan){try{sb.removeChannel(chan);}catch(e){}chan=null;}
+  gid=null;S.db=null;S.assets=null;S.group=null;S.fams=[];S.months={};S.swaps=[];S.posts=[];S.costs=[];S.events=[];S.settle={};S.me=null;S.who=null;S.code='';
+}
+function enter(g){
+  leave();gid=g;S.state='loading';render(true);
+  S.assets=makeAssets(g);start(makeDb(g));
+  sb.from('groups').select('invite_code').eq('id',g).limit(1).then(function(r){S.code=(r.data&&r.data[0]&&r.data[0].invite_code)||'';render();});
+}
+function findGroup(){
+  var code=lsGet('aidure-join');
+  var p=code?sb.rpc('join_group',{code:code}).then(function(r){lsSet('aidure-join','');if(r.error||!r.data){flash('초대 코드를 찾을 수 없어요.');return null;}return r.data;}):Promise.resolve(null);
+  p.then(function(joined){
+    if(joined){enter(joined);return;}
+    return sb.from('members').select('group_id').eq('user_id',uid).order('joined_at',{ascending:false}).limit(1).then(function(r){
+      if(r.error)throw r.error;var g=r.data&&r.data[0]&&r.data[0].group_id;
+      if(g)enter(g);else{S.state='join';render(true);}});
+  }).catch(function(){S.state='nodb';S.err='서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.';render(true);});
+}
+function onSession(session){
+  var id=session&&session.user?session.user.id:null;
+  if(id&&id===uid)return;
+  uid=id;S.email=(session&&session.user&&session.user.email)||S.email;
+  if(!uid){leave();S.state='auth';S.authMode='login';render(true);return;}
+  S.authMsg='';S.state='loading';S.view='home';if(location.hash&&location.hash!=='#home'){try{location.hash='home';}catch(e){}}render(true);findGroup();
+}
+route();
+if(!CFG.url||!CFG.key||/YOUR_/.test(CFG.url+CFG.key)||!window.supabase){S.state='nodb';S.err='서버 주소가 아직 설정되지 않았어요. config.js에 Supabase 주소와 키를 넣어 주세요.';render(true);}
+else{
+  sb=window.supabase.createClient(CFG.url,CFG.key);
+  var jm=/[?&]join=([A-Za-z0-9]{4,12})/.exec(location.search);
+  if(jm){lsSet('aidure-join',jm[1].toUpperCase());try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}
+  sb.auth.getSession().then(function(r){onSession(r.data&&r.data.session);},function(){S.state='nodb';S.err='서버에 연결하지 못했어요.';render(true);});
+  sb.auth.onAuthStateChange(function(ev,session){if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||ev==='USER_DELETED')setTimeout(function(){onSession(session);},0);});
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+})();
+</script>
+</body>
+</html>
